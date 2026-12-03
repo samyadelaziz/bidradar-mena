@@ -147,6 +147,28 @@ Data is stored in `data/db.json`. Delete that file to start from scratch. Pipeli
 
 ---
 
+## Deploy to a live host
+
+GitHub can store and version the app but cannot serve a Node.js server on GitHub Pages. The repo is pushed to GitHub; connect it to a Node host. No build step and no `npm install` are needed (zero-dependency Node 20).
+
+### Render (recommended)
+
+- `render.yaml` at repo root is a Render blueprint.
+- In the Render dashboard: **New → Blueprint**, choose this repo. It sets `node server.js`, `PORT`, `AUTO_SYNC`, `SYNC_INTERVAL_MIN`, `DETAIL_BUDGET`, health check `/api/health`, and a 1 GB persistent disk at `/data` with `DATA_DIR=/data`.
+- Outbound HTTPS to procurement portals must be allowed.
+
+### Railway / Vercel / Fly.io / any Node host
+
+- Build: none. Start: `node server.js`. Node ≥ 20. Set `PORT`. 
+- A `Procfile` (`web: node server.js`) is included for buildpacks.
+- Set `DATA_DIR` to a persistent path; otherwise `data/db.json` resets on restart (the app re-syncs on startup).
+- For Fly.io, add a persistent volume mounted at `/data` and set `DATA_DIR=/data`.
+- Set env from `.env.example`; do **not** commit `.env` or secrets.
+
+### GitHub Pages
+
+Not suitable: the app needs the Node API. Push source here; deploy the Node server to a host above. A `.github/workflows/sync.yml` can run `node scripts/sync.js` on a schedule and commit a refreshed `data/db.json` if you want a static cache.
+
 ## Project layout
 
 ```
