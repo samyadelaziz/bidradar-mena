@@ -1,4 +1,4 @@
-# Render blueprint — connect this GitHub repo in the Render dashboard
+# Render blueprint - connect this GitHub repo in the Render dashboard
 # (New > Blueprint) or push and create a "Web Service" with `node server.js`.
 services:
   - type: web
