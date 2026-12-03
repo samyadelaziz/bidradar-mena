@@ -1,0 +1,22 @@
+{
+  "name": "bidradar-mena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Middle East tender intelligence for consulting engineering firms — design, supervision, studies and project management opportunities.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "sync": "node scripts/sync.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "tenders",
+    "middle-east",
+    "consulting-engineering",
+    "procurement",
+    "mena"
+  ]
+}

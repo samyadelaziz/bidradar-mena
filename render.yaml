@@ -1,0 +1,36 @@
+# Render blueprint — connect this GitHub repo in the Render dashboard
+# (New > Blueprint) or push and create a "Web Service" with `node server.js`.
+services:
+  - type: web
+    name: bidradar-mena
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: echo "No build step; zero-dependency Node 20 app"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: PORT
+        value: "4700"
+      - key: AUTO_SYNC
+        value: "1"
+      - key: SYNC_INTERVAL_MIN
+        value: "180"
+      - key: ETIMAD_PUBLISH_WINDOW
+        value: "3"
+      - key: DETAIL_BUDGET
+        value: "24"
+      - key: WB_ROWS
+        value: "1000"
+      - key: REQUEST_TIMEOUT
+        value: "45000"
+      # Persist the cache on a mounted disk (matches `DATA_DIR`).
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: bidradar-data
+      mountPath: /data
+      sizeGB: 1
