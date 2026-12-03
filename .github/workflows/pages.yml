@@ -1,0 +1,52 @@
+name: Deploy GitHub Pages (static snapshot)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Zero-dependency app; no npm install. Build a read-only snapshot.
+      - name: Refresh tender cache (best effort)
+        run: node scripts/sync.js
+        continue-on-error: true
+        env:
+          AUTO_SYNC: "0"
+
+      - name: Build static snapshot
+        run: node scripts/build-static.mjs
+
+      - name: Ensure SPA routing + nojekyll
+        run: |
+          touch public/.nojekyll
+          cp public/index.html public/404.html
+
+      - uses: actions/configure-pages@v4
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
