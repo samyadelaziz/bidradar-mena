@@ -56,7 +56,7 @@ Use `node server.js` if you want the server without opening a browser. On macOS 
 
 ## What it does
 
-- **Live ingestion** — Etimad (Saudi Arabia), World Bank consulting notices, UNDP, UNGM (UN agencies, MENA), Qatar Monaqasat, Morocco Marches Publics and EBRD, refreshed on a schedule.
+- **Live ingestion** — Etimad (Saudi Arabia), World Bank consulting notices, UNDP, UNGM (UN agencies, MENA), Qatar Monaqasat, Morocco Marches Publics, EBRD, South Africa eTenders, Bahrain Tender Board and TED (EU-funded external tenders), refreshed on a schedule.
 - **Relevance scoring** — a keyword and scope classifier tuned for design, supervision, studies, PM, survey, inspection and advisory work, with penalties for goods, works-only, software, soft services and individual-consultant roles.
 - **Full tender records** — client, reference, country/region/city, sector, category, publication and submission dates, fees, contract duration, guarantees, submission method, contact details, scope text and the official link.
 - **Dashboard** — engineering match count, strong fits, closing-this-week pressure, country and scope mix.
@@ -78,8 +78,11 @@ Use `node server.js` if you want the server without opening a browser. On macOS 
 | **Monaqasat** | Qatar government tenders | Public listing + detail pages | Scope, bond, documents value, ministry, closing date, activities, special conditions |
 | **Marches Publics** | Morocco public consultations | Public listing + detail pages | Estimate, bond, deadline, public buyer, procedure, category, location, contact, documents (French) |
 | **EBRD** | MENA EBRD-financed projects | Public notice search + detail pages | Egypt, Jordan, Lebanon, Morocco, Tunisia, West Bank/Gaza, Turkey; project, client, method, sector, contact |
+| **eTenders South Africa** | South African national, provincial and municipal tenders | Public paginated JSON feed + detail JSON | Engineering, infrastructure, panel and consulting notices; client, contact, province, delivery address |
+| **Bahrain Tender Board** | Bahrain government tenders and pre-qualifications | Public tender web service + detail pages | Scope, CPV classification, bond, tender fees, contract duration, opening date, contact |
+| **TED — EU external** | EU-funded projects in Africa and MENA | TED open search API (`api.ted.europa.eu/v3`) | Engineering and consultancy CPV groups, buyer, country, estimated value and deadline where published |
 
-The other Gulf, Levant and North African portals (Kuwait CAPT, Bahrain Tender Board, Oman eTendering, UAE federal/Abu Dhabi, Jordan GTD, Egypt eTenders, Turkey EKAP, Tunisia TUNEPS, Algeria, Libya, Sudan, IsDB, Arab Fund, ADB and others) are listed in **Sources** for direct checking. They sit behind registration, Cloudflare or client-side rendering, so they are not ingested automatically.
+The other Gulf, Levant and North African portals (Kuwait CAPT, Oman eTendering, UAE federal/Abu Dhabi, Jordan GTD, Egypt eTenders, Turkey EKAP, Tunisia TUNEPS, Algeria, Libya, Sudan, IsDB, Arab Fund, ADB and others) are listed in **Sources** for direct checking. They sit behind registration, Cloudflare or client-side rendering, so they are not ingested automatically.
 
 ### Country coverage
 
