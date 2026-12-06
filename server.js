@@ -165,17 +165,65 @@ async function handleApi(req, res, url) {
     const db = getDB();
     const q = (url.searchParams.get("q") || "").toLowerCase().trim();
     const country = url.searchParams.get("country");
+    const region = url.searchParams.get("region");
     const source = url.searchParams.get("source");
     const fit = Number(url.searchParams.get("fit") || 0);
+    const tenderType = url.searchParams.get("tenderType");
+    const currency = url.searchParams.get("currency");
+    const hasBudget = url.searchParams.get("hasBudget");
+    const publishedWithin = url.searchParams.get("publishedWithin");
+    const sort = url.searchParams.get("sort") || "fit";
+    const order = url.searchParams.get("order") || "desc";
+
     let items = db.tenders;
     if (country) items = items.filter((t) => t.countryCode === country);
+    if (region) items = items.filter((t) => t.region === region);
     if (source) items = items.filter((t) => t.source === source);
+    if (tenderType) items = items.filter((t) => t.tenderType === tenderType);
+    if (currency) items = items.filter((t) => t.currency === currency);
     if (fit) items = items.filter((t) => (t.relevance || 0) >= fit);
+    if (hasBudget === "1") items = items.filter((t) => Number(t.budget || 0) > 0);
+    if (hasBudget === "0") items = items.filter((t) => !t.budget || Number(t.budget) <= 0);
+    if (publishedWithin) {
+      const cutoff = Date.now() - Number(publishedWithin) * 86_400_000;
+      items = items.filter((t) => {
+        const p = t.publishedAt ? new Date(t.publishedAt).getTime() : 0;
+        return p >= cutoff;
+      });
+    }
     if (q) {
       items = items.filter((t) =>
         `${t.title} ${t.client} ${t.ref} ${t.country} ${t.sector} ${t.summary || ""}`.toLowerCase().includes(q)
       );
     }
+
+    const desc = order === "desc";
+    const mult = desc ? -1 : 1;
+    items = [...items].sort((a, b) => {
+      let cmp = 0;
+      if (sort === "fit") cmp = (b.relevance || 0) - (a.relevance || 0);
+      else if (sort === "deadline") {
+        const ad = a.deadline ? new Date(a.deadline).getTime() : Number.POSITIVE_INFINITY;
+        const bd = b.deadline ? new Date(b.deadline).getTime() : Number.POSITIVE_INFINITY;
+        cmp = ad - bd;
+      } else if (sort === "newest") {
+        cmp = new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0);
+      } else if (sort === "value") {
+        cmp = (Number(b.budget) || 0) - (Number(a.budget) || 0);
+      } else if (sort === "title") {
+        cmp = String(a.title || "").localeCompare(String(b.title || ""), "en");
+      } else if (sort === "country") {
+        cmp = String(a.country || "").localeCompare(String(b.country || ""), "en");
+      } else if (sort === "client") {
+        cmp = String(a.client || "").localeCompare(String(b.client || ""), "en");
+      } else if (sort === "daysLeft") {
+        const ad = a.deadline ? new Date(a.deadline).getTime() : Number.POSITIVE_INFINITY;
+        const bd = b.deadline ? new Date(b.deadline).getTime() : Number.POSITIVE_INFINITY;
+        cmp = ad - bd;
+      }
+      return cmp * mult;
+    });
+
     return sendJson(res, 200, { total: items.length, tenders: items.map(toListItem) });
   }
 

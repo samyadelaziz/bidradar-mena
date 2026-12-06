@@ -411,8 +411,13 @@ view.addEventListener("click", async (event) => {
     if (key.startsWith("country:")) state.filters.countries.delete(key.slice(8));
     else if (key.startsWith("category:")) state.filters.categories.delete(key.slice(9));
     else if (key.startsWith("source:")) state.filters.sources.delete(key.slice(7));
+    else if (key.startsWith("region:")) state.filters.regions.delete(key.slice(8));
+    else if (key.startsWith("type:")) state.filters.tenderTypes.delete(key.slice(5));
+    else if (key.startsWith("currency:")) state.filters.currencies.delete(key.slice(9));
     else if (key === "fit") state.filters.minFit = null;
     else if (key === "deadline") state.filters.deadline = "open";
+    else if (key === "published") state.filters.publishedWithin = "any";
+    else if (key === "budget") state.filters.hasBudget = false;
     else if (key === "new") state.filters.newOnly = false;
     else if (key === "starred") state.filters.starredOnly = false;
     else if (key === "query") {
@@ -437,6 +442,34 @@ view.addEventListener("click", async (event) => {
     const id = sourceEl.dataset.source;
     if (state.filters.sources.has(id)) state.filters.sources.delete(id);
     else state.filters.sources.add(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+
+  const regionEl = event.target.closest("[data-region]");
+  if (regionEl) {
+    const id = regionEl.dataset.region;
+    if (state.filters.regions.has(id)) state.filters.regions.delete(id);
+    else state.filters.regions.add(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+
+  const currencyEl = event.target.closest("[data-currency]");
+  if (currencyEl) {
+    const id = currencyEl.dataset.currency;
+    if (state.filters.currencies.has(id)) state.filters.currencies.delete(id);
+    else state.filters.currencies.add(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+
+  const publishedEl = event.target.closest("[data-published]");
+  if (publishedEl) {
+    state.filters.publishedWithin = publishedEl.dataset.published;
     state.visible = 24;
     render();
     return;
@@ -505,6 +538,21 @@ view.addEventListener("change", (event) => {
     else state.filters.categories.delete(id);
     state.visible = 24;
     render();
+    return;
+  }
+  if (el.dataset.tendertype) {
+    const id = el.dataset.tendertype;
+    if (el.checked) state.filters.tenderTypes.add(id);
+    else state.filters.tenderTypes.delete(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+  if (el.dataset.filter === "hasBudget") {
+    state.filters.hasBudget = el.checked;
+    state.visible = 24;
+    render();
+    return;
   }
 });
 

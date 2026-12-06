@@ -91,20 +91,86 @@ function sourceGroup() {
     </div>`;
 }
 
-function deadlineGroup() {
-  const current = state.filters.deadline;
+function regionGroup() {
+  const REGIONS = ["GCC", "Levant", "North Africa", "Africa", "Other MENA"];
+  const selected = state.filters.regions;
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Region</div>
+      <div class="chip-filters">
+        ${REGIONS.map((r) => {
+          const count = [...allTenders()].filter((t) => t.region === r).length;
+          return `
+            <button class="chip-filter ${selected.has(r) ? "on" : ""}" data-region="${esc(r)}">
+              ${esc(r)} <span class="cnt">${num(count)}</span>
+            </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+}
+
+function tenderTypeGroup() {
+  const selected = state.filters.tenderTypes;
+  const types = [...new Set(allTenders().map((t) => t.tenderType).filter(Boolean))]
+    .sort()
+    .map((t) => ({ id: t, count: allTenders().filter((x) => x.tenderType === t).length }));
+  if (!types.length) return "";
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Tender type</div>
+      <div class="filter-scroll">
+        ${types.map((t) => `
+          <label class="check-row ${selected.has(t.id) ? "strong" : ""}">
+            <input type="checkbox" data-tendertype="${esc(t.id)}" ${selected.has(t.id) ? "checked" : ""} />
+            <span>${esc(t.id)}</span>
+            <span class="cnt">${num(t.count)}</span>
+          </label>`).join("")}
+      </div>
+    </div>`;
+}
+
+function currencyGroup() {
+  const selected = state.filters.currencies;
+  const currencies = [...new Set(allTenders().map((t) => t.currency).filter(Boolean))]
+    .sort()
+    .map((c) => ({ id: c, count: allTenders().filter((x) => x.currency === c).length }));
+  if (!currencies.length) return "";
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Currency</div>
+      <div class="chip-filters">
+        ${currencies.map((c) => `
+          <button class="chip-filter ${selected.has(c.id) ? "on" : ""}" data-currency="${esc(c.id)}">
+            ${esc(c.id)} <span class="cnt">${num(c.count)}</span>
+          </button>`).join("")}
+      </div>
+    </div>`;
+}
+
+function budgetGroup() {
+  const checked = state.filters.hasBudget;
+  const withBudget = allTenders().filter((t) => t.budget && Number(t.budget) > 0).length;
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Budget</div>
+      ${switchRow("hasBudget", checked, `Has estimated value (${num(withBudget)} notices)`)}
+    </div>`;
+}
+
+function publishedGroup() {
+  const current = state.filters.publishedWithin;
   const options = [
-    ["open", "Open now"],
-    ["7", "≤ 7 days"],
-    ["30", "≤ 30 days"],
-    ["all", "Include closed"],
+    ["any", "Published anytime"],
+    ["7", "Published ≤ 7 days"],
+    ["30", "Published ≤ 30 days"],
+    ["90", "Published ≤ 90 days"],
   ];
   return `
     <div class="filter-group">
-      <div class="filter-label">Deadline</div>
+      <div class="filter-label">Published within</div>
       <div class="chip-filters">
         ${options.map(([value, label]) => `
-          <button class="chip-filter ${current === value ? "on" : ""}" data-deadline="${value}">${label}</button>
+          <button class="chip-filter ${current === value ? "on" : ""}" data-published="${value}">${label}</button>
         `).join("")}
       </div>
     </div>`;
@@ -125,7 +191,12 @@ function filtersPanel() {
         ${switchRow("starredOnly", state.filters.starredOnly, `Shortlisted only (${state.starred.size})`)}
       </div>
       ${deadlineGroup()}
+      ${publishedGroup()}
+      ${budgetGroup()}
       ${sourceGroup()}
+      ${regionGroup()}
+      ${tenderTypeGroup()}
+      ${currencyGroup()}
       ${countryGroup()}
       ${categoryGroup()}
     </aside>`;
@@ -146,6 +217,9 @@ function activeChips() {
     const s = state.boot?.liveSources?.find((x) => x.id === source);
     add(`source:${source}`, s?.name || source);
   }
+  for (const region of state.filters.regions) add(`region:${region}`, `Region: ${region}`);
+  for (const type of state.filters.tenderTypes) add(`type:${type}`, `Type: ${type}`);
+  for (const cur of state.filters.currencies) add(`currency:${cur}`, `Currency: ${cur}`);
   if (state.filters.minFit !== null && state.filters.minFit !== defaultMinFit()) {
     add("fit", `Fit ≥ ${state.filters.minFit}`);
   }
@@ -153,6 +227,11 @@ function activeChips() {
     const labels = { 7: "Closing ≤ 7 days", 30: "Closing ≤ 30 days", all: "Including closed" };
     add("deadline", labels[state.filters.deadline] || state.filters.deadline);
   }
+  if (state.filters.publishedWithin !== "any") {
+    const labels = { 7: "Published ≤ 7 days", 30: "Published ≤ 30 days", 90: "Published ≤ 90 days" };
+    add("published", labels[state.filters.publishedWithin] || state.filters.publishedWithin);
+  }
+  if (state.filters.hasBudget) add("budget", "Has budget");
   if (state.filters.newOnly) add("new", "New this week");
   if (state.filters.starredOnly) add("starred", "Shortlisted only");
   if (state.search) add("query", `“${state.search}”`);
@@ -163,10 +242,13 @@ function activeChips() {
 function sortSelect() {
   const options = [
     ["fit", "Best fit"],
-    ["deadline", "Deadline"],
-    ["newest", "Newest"],
+    ["deadline", "Deadline (soonest)"],
+    ["daysLeft", "Days left (soonest)"],
+    ["newest", "Newest first"],
     ["value", "Highest budget"],
     ["title", "Title A–Z"],
+    ["country", "Country A–Z"],
+    ["client", "Client A–Z"],
   ];
   return `
     <select class="select" id="sort-select" aria-label="Sort opportunities">
