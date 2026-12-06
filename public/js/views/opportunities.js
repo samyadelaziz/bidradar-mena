@@ -176,6 +176,27 @@ function budgetGroup() {
     </div>`;
 }
 
+function sectorGroup() {
+  const counts = facetCounts("sector");
+  const selected = state.filters.sectors;
+  const sectors = [...counts.entries()]
+    .map(([id, count]) => ({ id, count }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id));
+  if (!sectors.length) return "";
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Project sector</div>
+      <div class="filter-scroll">
+        ${sectors.map((s) => `
+          <label class="check-row ${selected.has(s.id) ? "strong" : ""}">
+            <input type="checkbox" data-sector="${esc(s.id)}" ${selected.has(s.id) ? "checked" : ""} />
+            <span>${esc(s.id)}</span>
+            <span class="cnt">${num(s.count)}</span>
+          </label>`).join("")}
+      </div>
+    </div>`;
+}
+
 function publishedGroup() {
   const current = state.filters.publishedWithin;
   const options = [
@@ -216,6 +237,7 @@ function filtersPanel() {
       ${regionGroup()}
       ${tenderTypeGroup()}
       ${currencyGroup()}
+      ${sectorGroup()}
       ${countryGroup()}
       ${categoryGroup()}
     </aside>`;
@@ -239,6 +261,7 @@ function activeChips() {
   for (const region of state.filters.regions) add(`region:${region}`, `Region: ${region}`);
   for (const type of state.filters.tenderTypes) add(`type:${type}`, `Type: ${type}`);
   for (const cur of state.filters.currencies) add(`currency:${cur}`, `Currency: ${cur}`);
+  for (const sector of state.filters.sectors) add(`sector:${sector}`, `Sector: ${sector}`);
   if (state.filters.minFit !== null && state.filters.minFit !== defaultMinFit()) {
     add("fit", `Fit ≥ ${state.filters.minFit}`);
   }

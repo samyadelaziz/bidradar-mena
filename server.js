@@ -170,6 +170,7 @@ async function handleApi(req, res, url) {
     const fit = Number(url.searchParams.get("fit") || 0);
     const tenderType = url.searchParams.get("tenderType");
     const currency = url.searchParams.get("currency");
+    const sector = url.searchParams.get("sector");
     const hasBudget = url.searchParams.get("hasBudget");
     const publishedWithin = url.searchParams.get("publishedWithin");
     const sort = url.searchParams.get("sort") || "fit";
@@ -181,6 +182,7 @@ async function handleApi(req, res, url) {
     if (source) items = items.filter((t) => t.source === source);
     if (tenderType) items = items.filter((t) => t.tenderType === tenderType);
     if (currency) items = items.filter((t) => t.currency === currency);
+    if (sector) items = items.filter((t) => t.sector === sector);
     if (fit) items = items.filter((t) => (t.relevance || 0) >= fit);
     if (hasBudget === "1") items = items.filter((t) => Number(t.budget || 0) > 0);
     if (hasBudget === "0") items = items.filter((t) => !t.budget || Number(t.budget) <= 0);

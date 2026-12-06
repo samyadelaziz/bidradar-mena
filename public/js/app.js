@@ -414,6 +414,7 @@ view.addEventListener("click", async (event) => {
     else if (key.startsWith("region:")) state.filters.regions.delete(key.slice(8));
     else if (key.startsWith("type:")) state.filters.tenderTypes.delete(key.slice(5));
     else if (key.startsWith("currency:")) state.filters.currencies.delete(key.slice(9));
+    else if (key.startsWith("sector:")) state.filters.sectors.delete(key.slice(8));
     else if (key === "fit") state.filters.minFit = null;
     else if (key === "deadline") state.filters.deadline = "open";
     else if (key === "published") state.filters.publishedWithin = "any";
@@ -462,6 +463,16 @@ view.addEventListener("click", async (event) => {
     const id = currencyEl.dataset.currency;
     if (state.filters.currencies.has(id)) state.filters.currencies.delete(id);
     else state.filters.currencies.add(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+
+  const sectorEl = event.target.closest("[data-sector]");
+  if (sectorEl) {
+    const id = sectorEl.dataset.sector;
+    if (state.filters.sectors.has(id)) state.filters.sectors.delete(id);
+    else state.filters.sectors.add(id);
     state.visible = 24;
     render();
     return;
@@ -544,6 +555,14 @@ view.addEventListener("change", (event) => {
     const id = el.dataset.tendertype;
     if (el.checked) state.filters.tenderTypes.add(id);
     else state.filters.tenderTypes.delete(id);
+    state.visible = 24;
+    render();
+    return;
+  }
+  if (el.dataset.sector) {
+    const id = el.dataset.sector;
+    if (el.checked) state.filters.sectors.add(id);
+    else state.filters.sectors.delete(id);
     state.visible = 24;
     render();
     return;

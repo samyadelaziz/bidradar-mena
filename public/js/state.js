@@ -36,6 +36,7 @@ export const state = {
     regions: new Set(),
     tenderTypes: new Set(),
     currencies: new Set(),
+    sectors: new Set(),
     minFit: null,
     deadline: "open",
     publishedWithin: "any",
@@ -135,6 +136,7 @@ export function baseFiltered() {
     if (f.regions.size && !f.regions.has(t.region)) return false;
     if (f.tenderTypes.size && !f.tenderTypes.has(t.tenderType)) return false;
     if (f.currencies.size && !f.currencies.has(t.currency)) return false;
+    if (f.sectors.size && !f.sectors.has(t.sector)) return false;
     if (f.hasBudget && !(t.budget && Number(t.budget) > 0)) return false;
     if (f.publishedWithin !== "any") {
       const published = t.publishedAt ? new Date(t.publishedAt).getTime() : 0;
@@ -195,7 +197,8 @@ export function facetCounts(facet) {
     if (facet !== "country" && f.countries.size && !f.countries.has(t.countryCode)) continue;
     if (facet !== "category" && f.categories.size && !f.categories.has(t.category)) continue;
     if (facet !== "region" && f.regions.size && !f.regions.has(t.region)) continue;
-    const key = facet === "country" ? t.countryCode : facet === "region" ? t.region : t.category;
+    if (facet !== "sector" && f.sectors.size && !f.sectors.has(t.sector)) continue;
+    const key = facet === "country" ? t.countryCode : facet === "region" ? t.region : facet === "sector" ? t.sector : t.category;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
   return counts;
@@ -210,6 +213,7 @@ export function activeFilterCount() {
   if (f.regions.size) n += 1;
   if (f.tenderTypes.size) n += 1;
   if (f.currencies.size) n += 1;
+  if (f.sectors.size) n += 1;
   if (f.minFit !== null && f.minFit !== defaultMinFit()) n += 1;
   if (f.deadline !== "open") n += 1;
   if (f.publishedWithin !== "any") n += 1;
@@ -227,6 +231,7 @@ export function resetFilters() {
   f.regions.clear();
   f.tenderTypes.clear();
   f.currencies.clear();
+  f.sectors.clear();
   f.minFit = null;
   f.deadline = "open";
   f.publishedWithin = "any";
