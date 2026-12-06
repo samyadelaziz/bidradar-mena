@@ -109,6 +109,25 @@ function regionGroup() {
     </div>`;
 }
 
+function deadlineGroup() {
+  const current = state.filters.deadline;
+  const options = [
+    ["open", "Open now"],
+    ["7", "≤ 7 days"],
+    ["30", "≤ 30 days"],
+    ["all", "Include closed"],
+  ];
+  return `
+    <div class="filter-group">
+      <div class="filter-label">Deadline</div>
+      <div class="chip-filters">
+        ${options.map(([value, label]) => `
+          <button class="chip-filter ${current === value ? "on" : ""}" data-deadline="${value}">${label}</button>
+        `).join("")}
+      </div>
+    </div>`;
+}
+
 function tenderTypeGroup() {
   const selected = state.filters.tenderTypes;
   const types = [...new Set(allTenders().map((t) => t.tenderType).filter(Boolean))]
