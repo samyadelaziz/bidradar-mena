@@ -1,13 +1,14 @@
 import { api } from "./api.js";
 import {
   state, theme, setTheme, allTenders, tenderById, toggleStar,
-  resetFilters, setPipelineEntry, pipelineFor,
+  resetFilters, resetProjectFilters, setPipelineEntry, pipelineFor,
 } from "./state.js";
 import {
   esc, icon, fmtDateTime, relTime, num, debounce,
 } from "./format.js";
 import { dashboardView } from "./views/dashboard.js";
 import { opportunitiesView, exportCsv } from "./views/opportunities.js";
+import { projectsView } from "./views/projects.js";
 import { pipelineView } from "./views/pipeline.js";
 import { sourcesView } from "./views/sources.js";
 import { initDrawer, openDrawer, closeDrawer, drawerOpen } from "./components/drawer.js";
@@ -15,6 +16,7 @@ import { initDrawer, openDrawer, closeDrawer, drawerOpen } from "./components/dr
 const ROUTES = {
   dashboard: { title: "Dashboard", eyebrow: "Intelligence" },
   opportunities: { title: "Opportunities", eyebrow: "Tender feed" },
+  projects: { title: "New Projects", eyebrow: "Project pipeline" },
   pipeline: { title: "Pipeline", eyebrow: "Bid management" },
   sources: { title: "Sources", eyebrow: "Data provenance" },
 };
@@ -154,6 +156,7 @@ function render() {
   let html = "";
   try {
     if (route === "opportunities") html = opportunitiesView();
+    else if (route === "projects") html = projectsView();
     else if (route === "pipeline") html = pipelineView();
     else if (route === "sources") html = sourcesView();
     else html = dashboardView();
@@ -331,6 +334,20 @@ const applySearch = debounce(() => {
 
 searchInput?.addEventListener("input", applySearch);
 
+const applyProjectSearch = debounce(() => {
+  const el = document.getElementById("project-search");
+  const value = el?.value ?? state.projectFilters.search;
+  const pos = el?.selectionStart ?? value.length;
+  state.projectFilters.search = value.trim();
+  state.projectFilters.visible = 18;
+  render();
+  const next = document.getElementById("project-search");
+  if (next) {
+    next.focus();
+    next.setSelectionRange(pos, pos);
+  }
+}, 220);
+
 document.addEventListener("keydown", (event) => {
   const target = event.target;
   const typing = target instanceof HTMLElement
@@ -384,8 +401,18 @@ view.addEventListener("click", async (event) => {
       render();
       return;
     }
+    if (action === "reset-project-filters") {
+      resetProjectFilters();
+      render();
+      return;
+    }
     if (action === "load-more") {
       state.visible += 24;
+      render();
+      return;
+    }
+    if (action === "projects-load-more") {
+      state.projectFilters.visible += 18;
       render();
       return;
     }
@@ -486,6 +513,30 @@ view.addEventListener("click", async (event) => {
     return;
   }
 
+  const projectRegionEl = event.target.closest("[data-project-region]");
+  if (projectRegionEl) {
+    const id = projectRegionEl.dataset.projectRegion;
+    const set = state.projectFilters.regions;
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    state.projectFilters.visible = 18;
+    render();
+    return;
+  }
+
+  const projectRemoveEl = event.target.closest("[data-project-remove]");
+  if (projectRemoveEl) {
+    const key = projectRemoveEl.dataset.projectRemove;
+    if (key.startsWith("region:")) state.projectFilters.regions.delete(key.slice(7));
+    else if (key.startsWith("sector:")) state.projectFilters.sectors.delete(key.slice(7));
+    else if (key.startsWith("country:")) state.projectFilters.countries.delete(key.slice(8));
+    else if (key === "engineering") state.projectFilters.engineeringOnly = false;
+    else if (key === "query") state.projectFilters.search = "";
+    state.projectFilters.visible = 18;
+    render();
+    return;
+  }
+
   const gotoSource = event.target.closest("[data-goto-source]");
   if (gotoSource) {
     state.filters.sources.clear();
@@ -512,8 +563,35 @@ view.addEventListener("keydown", (event) => {
 
 view.addEventListener("change", (event) => {
   const el = event.target;
+  if (el.id === "project-sort") {
+    state.projectFilters.sort = el.value;
+    render();
+    return;
+  }
   if (el.id === "sort-select") {
     state.filters.sort = el.value;
+    render();
+    return;
+  }
+  if (el.hasAttribute("data-project-engineering")) {
+    state.projectFilters.engineeringOnly = el.checked;
+    state.projectFilters.visible = 18;
+    render();
+    return;
+  }
+  if (el.dataset.projectSector) {
+    const id = el.dataset.projectSector;
+    if (el.checked) state.projectFilters.sectors.add(id);
+    else state.projectFilters.sectors.delete(id);
+    state.projectFilters.visible = 18;
+    render();
+    return;
+  }
+  if (el.dataset.projectCountry) {
+    const code = el.dataset.projectCountry;
+    if (el.checked) state.projectFilters.countries.add(code);
+    else state.projectFilters.countries.delete(code);
+    state.projectFilters.visible = 18;
     render();
     return;
   }
@@ -579,6 +657,9 @@ view.addEventListener("input", (event) => {
   if (event.target.id === "fit-range") {
     const out = document.getElementById("fit-value");
     if (out) out.textContent = event.target.value;
+  }
+  if (event.target.id === "project-search") {
+    applyProjectSearch();
   }
 });
 

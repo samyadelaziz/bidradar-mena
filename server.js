@@ -11,12 +11,14 @@ import {
   toDetail,
   findTender,
   computeStats,
+  computeProjectStats,
   setPipeline,
   removePipeline,
   PIPELINE_STATUSES,
 } from "./lib/store.js";
 import { runSync, isSyncing, syncStatus } from "./lib/sync.js";
 import { liveSources, officialPortals } from "./lib/sources.js";
+import { projectsSource } from "./lib/providers/projects.js";
 import { enrichEtimad } from "./lib/providers/etimad.js";
 import { enrichUndp } from "./lib/providers/undp.js";
 import { enrichUngm } from "./lib/providers/ungm.js";
@@ -98,9 +100,13 @@ function bootstrapPayload() {
     .slice(0, 6000)
     .map(toListItem);
 
+  const projects = (db.projects || []).slice(0, 800);
+
   return {
     generatedAt: new Date().toISOString(),
     tenders,
+    projects,
+    projectStats: computeProjectStats(projects),
     stats,
     pipeline: db.pipeline,
     sync: syncStatus(),
@@ -111,6 +117,7 @@ function bootstrapPayload() {
       detailBudget: config.detailBudget,
     },
     liveSources,
+    projectSource: projectsSource,
     officialPortals,
     countries: COUNTRIES.map(({ code, name, region }) => ({ code, name, region })),
     categories: CATEGORIES,
@@ -227,6 +234,52 @@ async function handleApi(req, res, url) {
     });
 
     return sendJson(res, 200, { total: items.length, tenders: items.map(toListItem) });
+  }
+
+  if (req.method === "GET" && pathname === "/api/projects") {
+    const db = getDB();
+    const q = (url.searchParams.get("q") || "").toLowerCase().trim();
+    const country = url.searchParams.get("country");
+    const region = url.searchParams.get("region");
+    const sector = url.searchParams.get("sector");
+    const fit = Number(url.searchParams.get("fit") || 0);
+    const sort = url.searchParams.get("sort") || "newest";
+    const order = url.searchParams.get("order") || "desc";
+
+    let items = [...(db.projects || [])];
+    if (country) items = items.filter((p) => p.countryCode === country);
+    if (region) items = items.filter((p) => p.region === region);
+    if (sector) items = items.filter((p) => p.sector === sector);
+    if (fit) items = items.filter((p) => (p.relevance || 0) >= fit);
+    if (q) {
+      items = items.filter((p) =>
+        `${p.title} ${p.country} ${p.sector} ${p.borrower} ${p.implementingAgency} ${p.summary || ""} ${p.description || ""}`
+          .toLowerCase()
+          .includes(q)
+      );
+    }
+
+    const mult = order === "asc" ? 1 : -1;
+    items.sort((a, b) => {
+      let cmp = 0;
+      if (sort === "newest") cmp = new Date(a.approvedAt || 0) - new Date(b.approvedAt || 0);
+      else if (sort === "value") cmp = (Number(a.budget) || 0) - (Number(b.budget) || 0);
+      else if (sort === "country") cmp = String(a.country || "").localeCompare(String(b.country || ""), "en");
+      else if (sort === "title") cmp = String(a.title || "").localeCompare(String(b.title || ""), "en");
+      else if (sort === "fit") cmp = (a.relevance || 0) - (b.relevance || 0);
+      else if (sort === "closing") {
+        const ad = a.closingAt ? new Date(a.closingAt).getTime() : Number.POSITIVE_INFINITY;
+        const bd = b.closingAt ? new Date(b.closingAt).getTime() : Number.POSITIVE_INFINITY;
+        cmp = ad - bd;
+      }
+      return cmp * mult;
+    });
+
+    return sendJson(res, 200, {
+      total: items.length,
+      projects: items.slice(0, 1000),
+      stats: computeProjectStats(db.projects || []),
+    });
   }
 
   const detailMatch = pathname.match(/^\/api\/tenders\/([^/]+)$/);

@@ -12,9 +12,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { config } from "../lib/config.js";
-import { loadDB, getDB, computeStats, toListItem } from "../lib/store.js";
+import { loadDB, getDB, computeStats, computeProjectStats, toListItem } from "../lib/store.js";
 import { syncStatus } from "../lib/sync.js";
 import { liveSources, officialPortals } from "../lib/sources.js";
+import { projectsSource } from "../lib/providers/projects.js";
 import { COUNTRIES, CATEGORIES } from "../lib/classify.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,9 +31,14 @@ const ordered = [...db.tenders].sort(
 
 const tenders = ordered.slice(0, 6000).map(toListItem);
 
+const projects = (db.projects || []).slice(0, 800);
+const projectStats = computeProjectStats(projects);
+
 const bootstrap = {
   generatedAt: new Date().toISOString(),
   tenders,
+  projects,
+  projectStats,
   stats,
   pipeline: db.pipeline || [],
   sync: syncStatus(),
@@ -44,12 +50,13 @@ const bootstrap = {
     static: true,
   },
   liveSources,
+  projectSource: projectsSource,
   officialPortals,
   countries: COUNTRIES.map(({ code, name, region }) => ({ code, name, region })),
   categories: CATEGORIES,
 };
 
-const status = { ...syncStatus(), stats, syncing: false, progress: null };
+const status = { ...syncStatus(), stats, projectStats, syncing: false, progress: null };
 
 await mkdir(OUT, { recursive: true });
 await writeFile(path.join(OUT, "bootstrap.json"), JSON.stringify(bootstrap), "utf8");

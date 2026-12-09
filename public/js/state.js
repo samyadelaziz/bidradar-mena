@@ -45,6 +45,15 @@ export const state = {
     starredOnly: false,
     sort: "fit",
   },
+  projectFilters: {
+    search: "",
+    regions: new Set(),
+    countries: new Set(),
+    sectors: new Set(),
+    engineeringOnly: false,
+    sort: "newest",
+    visible: 18,
+  },
   visible: 24,
   filtersOpen: false,
   starred: loadStarred(),
@@ -69,6 +78,100 @@ export function allTenders() {
 
 export function tenderById(id) {
   return allTenders().find((t) => t.id === id) || null;
+}
+
+/* ------------------------------------------------------------------ */
+/* New-project news feed                                               */
+/* ------------------------------------------------------------------ */
+
+export function allProjects() {
+  return state.boot?.projects || [];
+}
+
+export function projectById(id) {
+  return allProjects().find((p) => p.id === id) || null;
+}
+
+function matchesProjectQuery(project, query) {
+  if (!query) return true;
+  const haystack = norm(
+    [
+      project.title, project.country, project.sector, project.category,
+      project.borrower, project.implementingAgency, project.summary,
+      project.description, (project.tags || []).join(" "),
+    ].join(" ")
+  );
+  return norm(query)
+    .split(" ")
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
+function projectPasses(project, facet = "") {
+  const f = state.projectFilters;
+  const minFit = f.engineeringOnly ? defaultMinFit() : 0;
+  if ((project.relevance || 0) < minFit) return false;
+  if (facet !== "region" && f.regions.size && !f.regions.has(project.region)) return false;
+  if (facet !== "country" && f.countries.size && !f.countries.has(project.countryCode)) return false;
+  if (facet !== "sector" && f.sectors.size && !f.sectors.has(project.sector)) return false;
+  if (!matchesProjectQuery(project, f.search)) return false;
+  return true;
+}
+
+export function filteredProjects() {
+  const f = state.projectFilters;
+  const items = allProjects().filter((p) => projectPasses(p));
+
+  const approved = (p) => (p.approvedAt ? new Date(p.approvedAt).getTime() : 0);
+  const closing = (p) => (p.closingAt ? new Date(p.closingAt).getTime() : Number.POSITIVE_INFINITY);
+  const sorted = [...items];
+  if (f.sort === "value") {
+    sorted.sort((a, b) => (Number(b.budget) || 0) - (Number(a.budget) || 0));
+  } else if (f.sort === "fit") {
+    sorted.sort((a, b) => (b.relevance || 0) - (a.relevance || 0));
+  } else if (f.sort === "country") {
+    sorted.sort((a, b) => String(a.country || "").localeCompare(String(b.country || ""), "en"));
+  } else if (f.sort === "title") {
+    sorted.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "en"));
+  } else if (f.sort === "closing") {
+    sorted.sort((a, b) => closing(a) - closing(b));
+  } else {
+    sorted.sort((a, b) => approved(b) - approved(a));
+  }
+  return sorted;
+}
+
+/** Counts for a project facet, ignoring that facet's own selection. */
+export function projectFacetCounts(facet) {
+  const counts = new Map();
+  for (const project of allProjects()) {
+    if (!projectPasses(project, facet)) continue;
+    const key = facet === "country" ? project.countryCode : facet === "region" ? project.region : project.sector;
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
+export function projectActiveFilterCount() {
+  const f = state.projectFilters;
+  let n = 0;
+  if (f.regions.size) n += 1;
+  if (f.countries.size) n += 1;
+  if (f.sectors.size) n += 1;
+  if (f.engineeringOnly) n += 1;
+  return n;
+}
+
+export function resetProjectFilters() {
+  const f = state.projectFilters;
+  f.regions.clear();
+  f.countries.clear();
+  f.sectors.clear();
+  f.engineeringOnly = false;
+  f.sort = "newest";
+  f.search = "";
+  f.visible = 18;
 }
 
 export function pipelineFor(id) {
