@@ -3,6 +3,10 @@
 const STAR_KEY = "bidradar.starred.v1";
 const THEME_KEY = "bidradar.theme.v1";
 
+/** How many project cards to render initially and per "load more" click. */
+export const PROJECT_PAGE_SIZE = 60;
+export const PROJECT_PAGE_STEP = 120;
+
 function loadStarred() {
   try {
     const raw = JSON.parse(localStorage.getItem(STAR_KEY) || "[]");
@@ -52,7 +56,7 @@ export const state = {
     sectors: new Set(),
     engineeringOnly: false,
     sort: "newest",
-    visible: 18,
+    visible: PROJECT_PAGE_SIZE,
   },
   visible: 24,
   filtersOpen: false,
@@ -171,7 +175,7 @@ export function resetProjectFilters() {
   f.engineeringOnly = false;
   f.sort = "newest";
   f.search = "";
-  f.visible = 18;
+  f.visible = PROJECT_PAGE_SIZE;
 }
 
 export function pipelineFor(id) {

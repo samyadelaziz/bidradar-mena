@@ -100,7 +100,7 @@ function bootstrapPayload() {
     .slice(0, 6000)
     .map(toListItem);
 
-  const projects = (db.projects || []).slice(0, 800);
+  const projects = (db.projects || []).slice(0, 1500);
 
   return {
     generatedAt: new Date().toISOString(),
@@ -277,7 +277,7 @@ async function handleApi(req, res, url) {
 
     return sendJson(res, 200, {
       total: items.length,
-      projects: items.slice(0, 1000),
+      projects: items.slice(0, 1500),
       stats: computeProjectStats(db.projects || []),
     });
   }

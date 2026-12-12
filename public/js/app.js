@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import {
   state, theme, setTheme, allTenders, tenderById, toggleStar,
   resetFilters, resetProjectFilters, setPipelineEntry, pipelineFor,
+  PROJECT_PAGE_SIZE, PROJECT_PAGE_STEP,
 } from "./state.js";
 import {
   esc, icon, fmtDateTime, relTime, num, debounce,
@@ -412,7 +413,7 @@ view.addEventListener("click", async (event) => {
       return;
     }
     if (action === "projects-load-more") {
-      state.projectFilters.visible += 18;
+      state.projectFilters.visible += PROJECT_PAGE_STEP;
       render();
       return;
     }
@@ -519,7 +520,7 @@ view.addEventListener("click", async (event) => {
     const set = state.projectFilters.regions;
     if (set.has(id)) set.delete(id);
     else set.add(id);
-    state.projectFilters.visible = 18;
+    state.projectFilters.visible = PROJECT_PAGE_SIZE;
     render();
     return;
   }
@@ -532,7 +533,7 @@ view.addEventListener("click", async (event) => {
     else if (key.startsWith("country:")) state.projectFilters.countries.delete(key.slice(8));
     else if (key === "engineering") state.projectFilters.engineeringOnly = false;
     else if (key === "query") state.projectFilters.search = "";
-    state.projectFilters.visible = 18;
+    state.projectFilters.visible = PROJECT_PAGE_SIZE;
     render();
     return;
   }
@@ -575,7 +576,7 @@ view.addEventListener("change", (event) => {
   }
   if (el.hasAttribute("data-project-engineering")) {
     state.projectFilters.engineeringOnly = el.checked;
-    state.projectFilters.visible = 18;
+    state.projectFilters.visible = PROJECT_PAGE_SIZE;
     render();
     return;
   }
@@ -583,7 +584,7 @@ view.addEventListener("change", (event) => {
     const id = el.dataset.projectSector;
     if (el.checked) state.projectFilters.sectors.add(id);
     else state.projectFilters.sectors.delete(id);
-    state.projectFilters.visible = 18;
+    state.projectFilters.visible = PROJECT_PAGE_SIZE;
     render();
     return;
   }
@@ -591,7 +592,7 @@ view.addEventListener("change", (event) => {
     const code = el.dataset.projectCountry;
     if (el.checked) state.projectFilters.countries.add(code);
     else state.projectFilters.countries.delete(code);
-    state.projectFilters.visible = 18;
+    state.projectFilters.visible = PROJECT_PAGE_SIZE;
     render();
     return;
   }

@@ -31,7 +31,7 @@ const ordered = [...db.tenders].sort(
 
 const tenders = ordered.slice(0, 6000).map(toListItem);
 
-const projects = (db.projects || []).slice(0, 800);
+const projects = (db.projects || []).slice(0, 1500);
 const projectStats = computeProjectStats(projects);
 
 const bootstrap = {

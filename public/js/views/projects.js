@@ -4,6 +4,7 @@ import {
 import {
   state, allProjects, filteredProjects, projectFacetCounts,
   projectActiveFilterCount, resetProjectFilters,
+  PROJECT_PAGE_STEP,
 } from "../state.js";
 import { emptyState } from "../components/card.js";
 
@@ -293,7 +294,7 @@ export function projectsView() {
           ${items.length
             ? `<div class="project-list">${shown.map(projectCard).join("")}</div>
                ${shown.length < items.length
-                 ? `<button class="btn load-more" data-action="projects-load-more">Load ${Math.min(18, items.length - shown.length)} more ${icon("chevron")}</button>`
+                 ? `<button class="btn load-more" data-action="projects-load-more">Load ${Math.min(PROJECT_PAGE_STEP, items.length - shown.length)} more ${icon("chevron")}</button>`
                  : ""}`
             : empty}
         </div>
